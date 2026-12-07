@@ -1,8 +1,8 @@
 # 系统设计文档
 
 项目名：LightTrans（应用显示名：轻译）
-文档版本：v1.4（2026-08-28）
-关联文档：01-requirements.md（需求）、03-detailed-design.md（详细设计）、07-selection-translation-feature-design.md（选中文字翻译功能设计）、10-command-line-interface-detailed-design.md（CLI 详细设计）
+文档版本：v1.5（2026-12-07）
+关联文档：01-requirements.md（需求）、03-detailed-design.md（详细设计）、07-selection-translation-feature-design.md（选中文字翻译功能设计）、10-command-line-interface-detailed-design.md（CLI 详细设计）、11-chinese-rewrite-detailed-design.md（中文转写详细设计）
 
 ## 1. 总体架构
 
@@ -78,8 +78,10 @@ flowchart TB
 | D-14 | 选区不超过 `5,000` 个 Swift `Character` 时自动执行双路翻译；超过时只载入面板 | 现有 `maxTokens` 只限制结果长度，不能阻止误选长文产生两路输入费用；字符数判断无需引入模型专属分词依赖 |
 | D-15 | `v0.1.0` 通过 GitHub Actions 构建 Apple Silicon（`arm64`）ZIP，并以 Pre-release 发布 | Tag 构建可复现且与源码一一对应；附件附带 SHA-256，工作流校验 Tag、应用版本、签名和处理器架构后才允许上传 |
 | D-16 | CLI 采用独立可执行文件 `lt`，与 App 共用 `LightTransCore.TranslationWorkflow` | 保证除入口与呈现外的业务行为只有一份实现；App 未运行时 CLI 仍可工作 |
-| D-17 | CLI 支持 `literal`、`rewrite`、`both`，默认 `both`；UI 固定使用 `both` | 单路调用只执行对应请求，双路保持现有并行语义；聚合只计算已请求路由 |
+| D-17 | CLI 支持 `literal`、`rewrite`、`rewriteZh`、`both`、`all`，默认 `both`；UI 固定使用 `all`（T22 实施前为 `both`） | 单路调用只执行对应请求，多路并行；聚合只计算已请求路由；`both` 的含义保持为直译加转写，现有脚本不受影响 |
 | D-18 | CLI 嵌入 `LightTrans.app/Contents/Helpers/lt` 并随 App 一起签名、校验和发布 | 防止 App、Core 与 CLI 版本分离；命令安装只创建指向包内 CLI 的安全符号链接 |
+| D-19 | 中文转写作为第三条路由与直译、转写并行执行，使用独立模板 | 同一段输入一次得到三个结果；调度与聚合逻辑已按路由列表实现，只扩展模板选择、摘要和历史构造 |
+| D-20 | 历史记录的 `mode` 字段只写 `literal`、`rewrite`、`both`；`rewriteZh` 与 `all` 的记录不写 `mode`，由结果字段推断；`mode` 改为容错解码 | v0.2.x 对未知 `mode` 取值会把整行当坏行跳过；不写 `mode` 时旧版本降级显示而不丢记录 |
 
 ## 3. 核心数据流
 
@@ -166,6 +168,9 @@ sequenceDiagram
 | L-18 | CLI 的 stdout 只承载结果协议，stderr 只承载诊断；两者均禁止 API Key | CLI 详细设计第 11、14 节 |
 | L-19 | CLI 必须嵌入 App 并与 App 同次构建、签名和发布；禁止单独发布版本不一致的 CLI | 决策 D-18 |
 | L-20 | 首次生成 `deviceID` 时必须使用本机跨进程锁；并发首次启动不得产生多个本机历史文件后缀 | FR-16、CLI 详细设计第 7、12 节 |
+| ZH-L1 | 路由顺序固定为直译、转写、中文转写；该顺序用于文本输出、错误合并、卡片排列和历史显示 | FR-17、中文转写详细设计第 3 节 |
+| ZH-L2 | 历史记录的 `mode` 字段只写 `literal`、`rewrite`、`both` 三个取值；其余模式的记录不写 `mode` | 决策 D-20 |
+| ZH-L3 | `both` 的含义保持为直译加转写，不因新增路由而改变 | 决策 D-17 |
 
 ## 5. 假设与验证结论
 
@@ -188,6 +193,10 @@ sequenceDiagram
 | A-15 | iCloud 目录中的 v2 历史文件可以在本机锁保护下稳定追加 | T21 在受控真实目录执行并发写入与合并读取 | 重新评审 App 代理写入，不关闭 CLI 历史 |
 | A-16 | v1 与 v2 历史文件合并不会改变去重和排序 | T21 构造重复 ID、坏尾行和跨时区数据集 | 修订读取规则，不迁移或改写旧文件 |
 | A-17 | `Contents/Helpers/lt` 可以通过严格签名、架构和 ZIP 往返校验 | T21 本地与 CI 使用同一发布脚本验证 | 调整标准嵌套位置和签名顺序，不单独发布 CLI |
+| ZH-A1 | v0.2.x 忽略历史记录中的未知键；`mode` 取未知值时整行解码失败。已验证成立（2026-12-07，`648263b`） | T22 阶段 1 在改动前的代码上写测试 | 忽略未知键不成立时，停止实施并重新设计历史格式 |
+| ZH-A2 | 三路并发不触发接口限流 | T22 阶段 7 用面板连续翻译 10 次 | 记录失败率；持续限流时评审是否改为可关闭第三路 |
+| ZH-A3 | 760 pt 面板在 13 寸 MacBook Air 上加底部约束后完整显示 | T22 阶段 7 真机 | 调低目标高度，下限 600 pt 的逻辑不变 |
+| ZH-A4 | 默认模板在 `all` 模式下满足中文转写详细设计 11.4 第 4 项的通过条件 | T22 阶段 7 的 15 次运行 | 调整未通过的模板并回写中文转写详细设计第 9 节 |
 
 ## 6. 模块间接口概览
 

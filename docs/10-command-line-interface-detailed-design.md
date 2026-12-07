@@ -6,6 +6,8 @@
 
 状态：详细设计已于 2026-08-28 确认，T21 已实施并待用户验收
 
+增量说明（2026-12-07）：`11-chinese-rewrite-detailed-design.md` 新增路由 `rewriteZh` 与模式 `rewriteZh`、`all`，扩展了本文档的下列条款，冲突时以该文档为准：1.2 的「UI 固定请求 `both`」、CLI-L2 的「两套模板」、6.1、7.2、9.4 的合并顺序、10.1 至 10.4、11.1 至 11.5、12.1、12.2、15.1 至 15.3。默认模式 `both` 及其输出不变。
+
 关联文档：`01-requirements.md`、`02-system-design.md`、`03-detailed-design.md`、`04-implementation-plan.md`、`09-command-line-interface-feasibility.md`
 
 本文档是 CLI 与共享核心重构的编码依据。实施前先把需求、系统设计和实施任务同步到 `docs/01` 至 `docs/04`；实施结果与未完成的真机验收项继续回写实施计划。

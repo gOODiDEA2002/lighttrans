@@ -37,7 +37,7 @@ public struct TranslationWorkflow: Sendable {
             self.translateStream = { route, request, snapshot, configuration in
                 translationService.translate(
                     text: request.text,
-                    template: route == .literal ? snapshot.literalTemplate : snapshot.rewriteTemplate,
+                    template: snapshot.template(for: route),
                     configuration: configuration
                 )
             }
@@ -248,6 +248,7 @@ public struct TranslationWorkflow: Sendable {
             model: modelName,
             literal: routeSummaries[.literal],
             rewrite: routeSummaries[.rewrite],
+            rewriteZh: routeSummaries[.rewriteZh],
             history: .disabled
         )
 
@@ -266,6 +267,7 @@ public struct TranslationWorkflow: Sendable {
             model: summary.model,
             literal: summary.literal,
             rewrite: summary.rewrite,
+            rewriteZh: summary.rewriteZh,
             history: historyOutcome
         )
         await emitter.send(.finished(finalSummary))
@@ -295,8 +297,21 @@ public struct TranslationWorkflow: Sendable {
         formatter.formatOptions = [.withInternetDateTime]
         formatter.timeZone = .current
 
-        let errors: [String] = [summary.literal?.failure?.message, summary.rewrite?.failure?.message].compactMap { $0 }
+        // 失败消息按直译、转写、中文转写的固定顺序用「；」合并（约束 ZH-L1）
+        let errors: [String] = [
+            summary.literal?.failure?.message,
+            summary.rewrite?.failure?.message,
+            summary.rewriteZh?.failure?.message
+        ].compactMap { $0 }
         let error = errors.isEmpty ? nil : errors.joined(separator: "；")
+        // 只有 literal、rewrite、both 写 mode；rewriteZh、all 不写（约束 ZH-L2）
+        let persistedMode: TranslationMode?
+        switch summary.mode {
+        case .literal, .rewrite, .both:
+            persistedMode = summary.mode
+        case .rewriteZh, .all:
+            persistedMode = nil
+        }
         return HistoryRecord(
             id: UUID().uuidString,
             time: formatter.string(from: now()),
@@ -304,10 +319,11 @@ public struct TranslationWorkflow: Sendable {
             model: summary.model,
             status: summary.status.rawValue,
             input: request.text,
-            mode: summary.mode,
+            mode: persistedMode,
             output: nil,
             literalOutput: summary.literal?.text,
             rewriteOutput: summary.rewrite?.text,
+            rewriteZhOutput: summary.rewriteZh?.text,
             error: summary.status == .failed ? error : nil
         )
     }

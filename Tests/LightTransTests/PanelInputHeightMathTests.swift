@@ -23,15 +23,31 @@ final class PanelInputHeightMathTests: XCTestCase {
         )
     }
 
-    func testResultSectionHeightMatchesV5Budget() {
-        XCTAssertEqual(PanelInputHeightMath.resultSectionHeight(inputHeight: 70), 207)
-        XCTAssertEqual(PanelInputHeightMath.resultSectionHeight(inputHeight: 100), 192)
-        XCTAssertEqual(PanelInputHeightMath.resultSectionHeight(inputHeight: 240), 122)
+    // 预算闭合：760 与 600 两种面板高度、70/100/240 三种输入高度下，各部分之和等于面板高度（设计 11.3）
+    func testComposedPanelHeightClosesForBothPanelHeights() {
+        for panelHeight in [CGFloat(760), 600] {
+            for input in [CGFloat(70), 100, 240] {
+                XCTAssertEqual(
+                    PanelInputHeightMath.composedPanelHeight(inputHeight: input, panelHeight: panelHeight),
+                    panelHeight,
+                    accuracy: 0.0001,
+                    "panel=\(panelHeight) input=\(input) 预算未闭合"
+                )
+            }
+        }
     }
 
-    func testComposedPanelHeightAlwaysClosesTo600() {
-        XCTAssertEqual(PanelInputHeightMath.composedPanelHeight(inputHeight: 70), 600)
-        XCTAssertEqual(PanelInputHeightMath.composedPanelHeight(inputHeight: 100), 600)
-        XCTAssertEqual(PanelInputHeightMath.composedPanelHeight(inputHeight: 240), 600)
+    // 三张结果卡高度为剩余空间的三分之一（可能为分数，用 accuracy 容忍舍入）
+    func testResultSectionHeightIsOneThirdOfRemaining() {
+        for panelHeight in [CGFloat(760), 600] {
+            for input in [CGFloat(70), 100, 240] {
+                let section = PanelInputHeightMath.resultSectionHeight(inputHeight: input, panelHeight: panelHeight)
+                let fixed = PanelInputHeightMath.clamped(input) + V5.Panel.handleHeight
+                    + V5.Panel.actionRowHeight + V5.Panel.footerHeight
+                let spacing = V5.compactSpacing * 6
+                let expected = (panelHeight - V5.windowPadding * 2 - fixed - spacing) / 3
+                XCTAssertEqual(section, expected, accuracy: 0.0001)
+            }
+        }
     }
 }

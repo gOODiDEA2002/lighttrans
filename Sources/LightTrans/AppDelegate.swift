@@ -93,7 +93,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // borderless + nonactivatingPanel 时 contentRect == frame，sizingOptions=[] 阻止 hosting view 撑大窗口
     private func setupPanel() {
         panelViewModel = PanelViewModel()
-        let frameRect = NSRect(x: 0, y: 0, width: V5.Panel.width, height: V5.Panel.height)
+        // 初始高度按主屏幕可见区域估算，实际呼出时在 positionPanel 中按当前屏幕重算
+        let initialVisibleHeight = (NSScreen.main ?? NSScreen.screens[0]).visibleFrame.height
+        let initialHeight = PanelInputHeightMath.actualPanelHeight(visibleHeight: initialVisibleHeight)
+        let frameRect = NSRect(x: 0, y: 0, width: V5.Panel.width, height: initialHeight)
         panel = FloatingPanel(contentRect: frameRect)
         let panelView = TranslatePanelView(
             viewModel: panelViewModel,
@@ -146,17 +149,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    // 定位到当前含鼠标的屏幕：水平居中、顶部向下 22%（详细设计 3.2）
+    // 定位到当前含鼠标的屏幕：水平居中、顶部向下 22%，并按实际高度重设尺寸、约束底部不越界
+    // （设计 11 第 10.1 节；高度与定位换算见 PanelInputHeightMath）
     private func positionPanel() {
         let mouse = NSEvent.mouseLocation
         let screen = NSScreen.screens.first { $0.frame.contains(mouse) }
             ?? NSScreen.main
             ?? NSScreen.screens[0]
         let visible = screen.visibleFrame
-        let size = panel.frame.size
-        let originX = visible.midX - size.width / 2
-        let originY = visible.maxY - visible.height * 0.22 - size.height
-        panel.setFrameOrigin(NSPoint(x: originX, y: originY))
+        // 按当前屏幕可见高度重算面板高度，三张结果卡随窗口高度自适应等分
+        let height = PanelInputHeightMath.actualPanelHeight(visibleHeight: visible.height)
+        let originX = visible.midX - V5.Panel.width / 2
+        let originY = PanelInputHeightMath.panelOriginY(
+            visibleMinY: visible.minY,
+            visibleMaxY: visible.maxY,
+            visibleHeight: visible.height,
+            panelHeight: height
+        )
+        panel.setFrame(
+            NSRect(x: originX, y: originY, width: V5.Panel.width, height: height),
+            display: true
+        )
     }
 
     // 打开设置窗口：LSUIElement 应用需先激活本应用，窗口方能获焦可输入（铁律 L-2）
@@ -241,7 +254,8 @@ private extension AppDelegate {
         case .settingsAPIIdle, .settingsAPITesting, .settingsAPISuccess, .settingsAPILongError,
                 .settingsTemplatesValid, .settingsTemplatesInvalid:
             launchSettingsAcceptance(state: state)
-        case .historyNormal, .historySearchHit, .historyNoMatch, .historyNoRecords, .historyLongDeviceModel:
+        case .historyNormal, .historySearchHit, .historyNoMatch, .historyNoRecords, .historyLongDeviceModel,
+                .historyAllModes:
             launchHistoryAcceptance(state: state)
         }
     }

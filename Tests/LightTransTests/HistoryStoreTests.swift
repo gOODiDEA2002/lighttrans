@@ -189,7 +189,8 @@ private struct TestConfigurationProvider: TranslationConfigurationProviding {
             apiKey: "test-key",
             maxTokens: 2000,
             literalTemplate: "{{text}}",
-            rewriteTemplate: "{{text}}"
+            rewriteTemplate: "{{text}}",
+            rewriteZhTemplate: "{{text}}"
         )
     }
 

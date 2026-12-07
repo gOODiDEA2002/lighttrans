@@ -51,6 +51,7 @@ struct SettingsView: View {
     @State private var modelNameText = ""
     @State private var literalTemplateText = ""
     @State private var rewriteTemplateText = ""
+    @State private var rewriteZhTemplateText = ""
     #endif
     @State private var testState: TestState = .idle
     @State private var testTask: Task<Void, Never>?
@@ -74,6 +75,7 @@ struct SettingsView: View {
             _maxTokensText = State(initialValue: snapshot.maxTokensText)
             _literalTemplateText = State(initialValue: snapshot.literalTemplate)
             _rewriteTemplateText = State(initialValue: snapshot.rewriteTemplate)
+            _rewriteZhTemplateText = State(initialValue: snapshot.rewriteZhTemplate)
             _testState = State(initialValue: Self.mapTestState(snapshot.testStatus))
     }
     #endif
@@ -130,6 +132,14 @@ struct SettingsView: View {
         return isFixtureMode ? $rewriteTemplateText : $config.promptTemplate
         #else
         return $config.promptTemplate
+        #endif
+    }
+
+    private var rewriteZhTemplateBinding: Binding<String> {
+        #if DEBUG
+        return isFixtureMode ? $rewriteZhTemplateText : $config.rewriteZhPromptTemplate
+        #else
+        return $config.rewriteZhPromptTemplate
         #endif
     }
 
@@ -382,7 +392,7 @@ struct SettingsView: View {
         testState = .idle
     }
 
-    // MARK: - 2. 提示词模板页面（v5 基准 4.3：双模板同页，标题栏 34 pt）
+    // MARK: - 2. 提示词模板页面（v5 基准 4.3：三模板同页，标题栏 34 pt）
 
     private var templatesConfigView: some View {
         VStack(alignment: .leading, spacing: V5.sectionSpacing) {
@@ -400,6 +410,12 @@ struct SettingsView: View {
                 title: "转写提示词模板",
                 icon: "sparkles",
                 text: rewriteTemplateBinding
+            )
+
+            templateCard(
+                title: "中文转写提示词模板",
+                icon: "character.textbox",
+                text: rewriteZhTemplateBinding
             )
         }
     }

@@ -43,7 +43,7 @@ struct TranslatePanelView: View {
                 text: viewModel.literalResult,
                 onCopy: { viewModel.copy(viewModel.literalResult) }
             )
-            .frame(height: resultSectionHeight)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             ResultSection(
                 title: "转写",
                 icon: "sparkles",
@@ -51,7 +51,15 @@ struct TranslatePanelView: View {
                 text: viewModel.rewriteResult,
                 onCopy: { viewModel.copy(viewModel.rewriteResult) }
             )
-            .frame(height: resultSectionHeight)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            ResultSection(
+                title: "中文转写",
+                icon: "character.textbox",
+                state: viewModel.rewriteZhState,
+                text: viewModel.rewriteZhResult,
+                onCopy: { viewModel.copy(viewModel.rewriteZhResult) }
+            )
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             footerBar
         }
         .padding(V5.windowPadding)
@@ -81,6 +89,11 @@ struct TranslatePanelView: View {
         .background(
             Button("") { viewModel.copy(viewModel.rewriteResult) }
                 .keyboardShortcut("2", modifiers: [.command, .shift])
+                .opacity(0)
+        )
+        .background(
+            Button("") { viewModel.copy(viewModel.rewriteZhResult) }
+                .keyboardShortcut("3", modifiers: [.command, .shift])
                 .opacity(0)
         )
         .background(
@@ -155,10 +168,6 @@ struct TranslatePanelView: View {
 
     private var displayedCharacterCount: Int {
         characterCountOverride ?? viewModel.inputText.count
-    }
-
-    private var resultSectionHeight: CGFloat {
-        PanelInputHeightMath.resultSectionHeight(inputHeight: inputHeight)
     }
 
     // 输入框高度调节手柄（AppKit 原生视图，mouseDownCanMoveWindow=false）

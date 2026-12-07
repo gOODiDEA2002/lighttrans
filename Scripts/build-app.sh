@@ -68,11 +68,15 @@ if ! grep -q 'NSLocalizedString(self, bundle: \.keyboardShortcutsResources, comm
 fi
 
 # 1. release 构建
-echo "==> swift build -c release --product ${APP_NAME}"
-swift build -c release --product "${APP_NAME}"
-echo "==> swift build -c release --product ${CLI_NAME}"
-swift build -c release --product "${CLI_NAME}"
-BIN_PATH="$(swift build -c release --show-bin-path)"
+# Swift 6.4 起 SwiftPM 默认构建系统为 swiftbuild，生成的资源包是 Contents/Resources 嵌套结构；
+# 本脚本与 package-release.sh 按平铺结构组装和校验，因此固定使用原生构建系统。
+# 该参数已标记为弃用，移除前需把两个脚本适配到嵌套结构。
+BUILD_SYSTEM_ARGS=(--build-system native)
+echo "==> swift build -c release ${BUILD_SYSTEM_ARGS[*]} --product ${APP_NAME}"
+swift build -c release "${BUILD_SYSTEM_ARGS[@]}" --product "${APP_NAME}"
+echo "==> swift build -c release ${BUILD_SYSTEM_ARGS[*]} --product ${CLI_NAME}"
+swift build -c release "${BUILD_SYSTEM_ARGS[@]}" --product "${CLI_NAME}"
+BIN_PATH="$(swift build -c release "${BUILD_SYSTEM_ARGS[@]}" --show-bin-path)"
 
 # 2. 组装 .app 目录结构（先清理旧产物）
 echo "==> 组装 ${APP_DIR}"

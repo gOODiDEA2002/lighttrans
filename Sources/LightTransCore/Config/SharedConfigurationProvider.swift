@@ -9,6 +9,7 @@ public struct TranslationConfigurationSnapshot: Sendable, Equatable {
     public let maxTokens: Int
     public let literalTemplate: String
     public let rewriteTemplate: String
+    public let rewriteZhTemplate: String
 
     public init(
         apiBaseURL: String,
@@ -16,7 +17,8 @@ public struct TranslationConfigurationSnapshot: Sendable, Equatable {
         apiKey: String?,
         maxTokens: Int,
         literalTemplate: String,
-        rewriteTemplate: String
+        rewriteTemplate: String,
+        rewriteZhTemplate: String
     ) {
         self.apiBaseURL = apiBaseURL
         self.modelName = modelName
@@ -24,6 +26,19 @@ public struct TranslationConfigurationSnapshot: Sendable, Equatable {
         self.maxTokens = maxTokens
         self.literalTemplate = literalTemplate
         self.rewriteTemplate = rewriteTemplate
+        self.rewriteZhTemplate = rewriteZhTemplate
+    }
+
+    // 按路由三选一取模板（约束 ZH-L1 的路由集合，L-16 同一快照共享）
+    public func template(for route: TranslationRoute) -> String {
+        switch route {
+        case .literal:
+            return literalTemplate
+        case .rewrite:
+            return rewriteTemplate
+        case .rewriteZh:
+            return rewriteZhTemplate
+        }
     }
 }
 
@@ -89,7 +104,8 @@ public final class SharedConfigurationProvider: @unchecked Sendable, Translation
             apiKey: apiKey,
             maxTokens: ud.object(forKey: ConfigurationDefaults.keyMaxTokens) as? Int ?? ConfigurationDefaults.defaultMaxTokens,
             literalTemplate: ud.string(forKey: ConfigurationDefaults.keyLiteralPromptTemplate) ?? ConfigurationDefaults.defaultLiteralPromptTemplate,
-            rewriteTemplate: ud.string(forKey: ConfigurationDefaults.keyPromptTemplate) ?? ConfigurationDefaults.defaultRewritePromptTemplate
+            rewriteTemplate: ud.string(forKey: ConfigurationDefaults.keyPromptTemplate) ?? ConfigurationDefaults.defaultRewritePromptTemplate,
+            rewriteZhTemplate: ud.string(forKey: ConfigurationDefaults.keyRewriteZhPromptTemplate) ?? ConfigurationDefaults.defaultRewriteZhPromptTemplate
         )
     }
 

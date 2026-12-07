@@ -58,6 +58,7 @@ STATES=(
     history-no-match
     history-no-records
     history-long-device-model
+    history-all-modes
 )
 
 STATE_MAPPING="${OUT_DIR}/state-mapping.txt"
@@ -82,10 +83,10 @@ expected_size_for_state() {
     local state="$1"
     case "${state}" in
         panel-*)
-            echo "1120 1200"
+            echo "1120 1520"
             ;;
         settings-*)
-            echo "1040 900"
+            echo "1040 1120"
             ;;
         history-*)
             echo "1360 960"
@@ -137,10 +138,10 @@ expected_frame_for_state() {
     local state="$1"
     case "${state}" in
         panel-*)
-            echo "560 600"
+            echo "560 760"
             ;;
         settings-*)
-            echo "520 450"
+            echo "520 560"
             ;;
         history-*)
             echo "680 480"
@@ -431,14 +432,9 @@ capture_menubar_live() {
 
 generate_overlays() {
     require_ffmpeg
+    # 面板（560 x 760）和设置窗口（520 x 560）在 T22 后没有同尺寸设计稿，
+    # 以真实截图经用户确认为准，不再与 v5 设计图叠加；历史窗口尺寸未变，保留叠加。
     local pairs=(
-        "panel-idle|docs/assets/v5/lighttrans_panel_idle.png"
-        "panel-streaming|docs/assets/v5/lighttrans_panel_streaming.png"
-        "panel-done|docs/assets/v5/lighttrans_panel_done_zh_en.png"
-        "panel-partial-fail|docs/assets/v5/lighttrans_panel_partial_fail.png"
-        "panel-stopped|docs/assets/v5/lighttrans_panel_stopped.png"
-        "settings-api-success|docs/assets/v5/lighttrans_settings_api.png"
-        "settings-templates-valid|docs/assets/v5/lighttrans_settings_templates.png"
         "history-search-hit|docs/assets/v5/lighttrans_history.png"
     )
 

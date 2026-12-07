@@ -5,7 +5,7 @@ final class CLIExecutableTests: XCTestCase {
     func testHelpAndVersionDoNotRequireInput() throws {
         let help = try runCLI(arguments: ["--help"])
         XCTAssertEqual(help.status, 0)
-        XCTAssertTrue(help.stdout.contains("lt [--mode literal|rewrite|both]"))
+        XCTAssertTrue(help.stdout.contains("lt [--mode literal|rewrite|rewriteZh|both|all]"))
         XCTAssertEqual(help.stderr, "")
 
         let version = try runCLI(arguments: ["--version"])
@@ -55,6 +55,12 @@ final class CLIExecutableTests: XCTestCase {
         let result = try runCLI(arguments: ["--unknown"])
         XCTAssertEqual(result.status, 2)
         XCTAssertTrue(result.stderr.contains("未知参数"))
+    }
+
+    func testInvalidModeUsageErrorListsFiveValues() throws {
+        let result = try runCLI(arguments: ["--mode", "bogus"])
+        XCTAssertEqual(result.status, 2)
+        XCTAssertTrue(result.stderr.contains("--mode 仅支持 literal|rewrite|rewriteZh|both|all"))
     }
 
     func testPipedEmptyInputReturnsUsageErrorWithoutStartingWorkflow() throws {

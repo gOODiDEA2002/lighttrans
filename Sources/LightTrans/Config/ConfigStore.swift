@@ -12,6 +12,7 @@ final class ConfigStore: ObservableObject {
         static let modelName = ConfigurationDefaults.keyModelName
         static let literalPromptTemplate = ConfigurationDefaults.keyLiteralPromptTemplate
         static let promptTemplate = ConfigurationDefaults.keyPromptTemplate
+        static let rewriteZhPromptTemplate = ConfigurationDefaults.keyRewriteZhPromptTemplate
         static let maxTokens = ConfigurationDefaults.keyMaxTokens
         static let historyEnabled = ConfigurationDefaults.keyHistoryEnabled
         static let deviceID = ConfigurationDefaults.keyDeviceID
@@ -30,6 +31,9 @@ final class ConfigStore: ObservableObject {
     // 默认转写提示词模板（详细设计 11.1.2，新装机器初值；已自定义的用户保留原值）
     static let defaultRewritePromptTemplate = ConfigurationDefaults.defaultRewritePromptTemplate
 
+    // 默认中文转写提示词模板（设计 11 第 9.3 节，新装机器初值；已自定义的用户保留原值）
+    static let defaultRewriteZhPromptTemplate = ConfigurationDefaults.defaultRewriteZhPromptTemplate
+
     private let defaults: UserDefaults
 
     // 各配置项：didSet 即改即写回 UserDefaults
@@ -39,6 +43,8 @@ final class ConfigStore: ObservableObject {
     @Published var literalPromptTemplate: String { didSet { defaults.set(literalPromptTemplate, forKey: Key.literalPromptTemplate) } }
     // 转写模板（沿用原键名 promptTemplate）
     @Published var promptTemplate: String { didSet { defaults.set(promptTemplate, forKey: Key.promptTemplate) } }
+    // 中文转写模板（增量 v2.1）
+    @Published var rewriteZhPromptTemplate: String { didSet { defaults.set(rewriteZhPromptTemplate, forKey: Key.rewriteZhPromptTemplate) } }
     @Published var maxTokens: Int { didSet { defaults.set(maxTokens, forKey: Key.maxTokens) } }
     @Published var historyEnabled: Bool { didSet { defaults.set(historyEnabled, forKey: Key.historyEnabled) } }
 
@@ -50,6 +56,7 @@ final class ConfigStore: ObservableObject {
             Key.modelName: "",
             Key.literalPromptTemplate: Self.defaultLiteralPromptTemplate,
             Key.promptTemplate: Self.defaultRewritePromptTemplate,
+            Key.rewriteZhPromptTemplate: Self.defaultRewriteZhPromptTemplate,
             Key.maxTokens: ConfigurationDefaults.defaultMaxTokens,
             Key.historyEnabled: ConfigurationDefaults.defaultHistoryEnabled
         ])
@@ -58,6 +65,7 @@ final class ConfigStore: ObservableObject {
         self.modelName = defaults.string(forKey: Key.modelName) ?? ""
         self.literalPromptTemplate = defaults.string(forKey: Key.literalPromptTemplate) ?? Self.defaultLiteralPromptTemplate
         self.promptTemplate = defaults.string(forKey: Key.promptTemplate) ?? Self.defaultRewritePromptTemplate
+        self.rewriteZhPromptTemplate = defaults.string(forKey: Key.rewriteZhPromptTemplate) ?? Self.defaultRewriteZhPromptTemplate
         self.maxTokens = defaults.integer(forKey: Key.maxTokens)
         self.historyEnabled = defaults.bool(forKey: Key.historyEnabled)
     }
@@ -98,6 +106,7 @@ final class ConfigStore: ObservableObject {
         defaults.set(true, forKey: "historyEnabled")
         defaults.set("", forKey: "literalPromptTemplate")
         defaults.set("", forKey: "promptTemplate")
+        defaults.set("", forKey: "rewriteZhPromptTemplate")
         return ConfigStore(defaults: defaults)
     }
     #endif

@@ -26,11 +26,7 @@ struct HistoryWindowView: View {
 
     private var filtered: [HistoryRecord] {
         guard !filter.isEmpty else { return records }
-        let key = filter.lowercased()
-        return records.filter { record in
-            let fields = [record.input, record.output, record.literalOutput, record.rewriteOutput]
-            return fields.contains { $0?.lowercased().contains(key) == true }
-        }
+        return records.filter { HistoryDisplay.matches($0, query: filter) }
     }
 
     private var selectedRecord: HistoryRecord? {
@@ -200,64 +196,31 @@ struct HistoryWindowView: View {
     }
 
     private func preferredTranslationSummary(for record: HistoryRecord) -> String {
-        let candidates = [record.literalOutput, record.output, record.rewriteOutput]
-        for candidate in candidates {
-            if let text = candidate, !text.isEmpty {
-                return text.components(separatedBy: .newlines).first ?? text
-            }
-        }
-        return "暂无译文"
+        HistoryDisplay.listSummary(for: record)
     }
 
     // MARK: - 右侧详情区（v5：元数据 2 行 + 3 张正文卡片，带文字复制按钮）
 
     @ViewBuilder private var detailView: some View {
         if let record = selectedRecord {
-            VStack(alignment: .leading, spacing: V5.sectionSpacing) {
-                metadataCard(for: record)
-                    .frame(height: 72)
+            // 详情区可纵向滚动：三路记录的四张卡片超出窗口高度时可滚动查看（设计 10.3）
+            ScrollView {
+                VStack(alignment: .leading, spacing: V5.sectionSpacing) {
+                    metadataCard(for: record)
+                        .frame(height: 72)
 
-                HistoryDetailCard(title: "原文", icon: "text.quote", content: record.input)
-                    .frame(height: 104)
+                    HistoryDetailCard(title: "原文", icon: "text.quote", content: record.input)
+                        .frame(height: 104)
 
-                switch record.effectiveMode {
-                case .both:
-                    HistoryDetailCard(
-                        title: "直译",
-                        icon: "character.book.closed",
-                        content: displayText(record.literalOutput)
-                    )
-                    .frame(height: 104)
-                    HistoryDetailCard(
-                        title: "转写",
-                        icon: "sparkles",
-                        content: displayText(record.rewriteOutput)
-                    )
-                    .frame(height: 104)
-                case .literal:
-                    HistoryDetailCard(
-                        title: "直译",
-                        icon: "character.book.closed",
-                        content: displayText(record.literalOutput)
-                    )
-                    .frame(height: 104)
-                case .rewrite:
-                    HistoryDetailCard(
-                        title: "转写",
-                        icon: "sparkles",
-                        content: displayText(record.rewriteOutput)
-                    )
-                    .frame(height: 104)
-                case .legacy:
-                    HistoryDetailCard(
-                        title: "译文",
-                        icon: "character.book.closed",
-                        content: displayText(record.output)
-                    )
-                    .frame(height: 104)
+                    ForEach(Array(HistoryDisplay.routeCards(for: record).enumerated()), id: \.offset) { _, card in
+                        HistoryDetailCard(title: card.title, icon: card.icon, content: card.content)
+                            .frame(height: 104)
+                    }
                 }
+                .padding(V5.contentPadding)
+                .frame(maxWidth: .infinity, alignment: .topLeading)
             }
-            .padding(V5.contentPadding)
+            .scrollIndicators(.automatic)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         } else {
             VStack(spacing: 10) {
@@ -404,11 +367,6 @@ struct HistoryWindowView: View {
                 syncSelectionAfterFilter()
             }
         }
-    }
-
-    private func displayText(_ value: String?) -> String {
-        let text = value ?? ""
-        return text.isEmpty ? "（无输出）" : text
     }
 
     // MARK: - 文本格式化

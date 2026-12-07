@@ -39,4 +39,24 @@ final class CLIOptionsParserTests: XCTestCase {
             return
         }
     }
+
+    func testParsesRewriteZhAndAllModes() {
+        for (value, expected) in [("rewriteZh", TranslationMode.rewriteZh), ("all", .all)] {
+            let result = CLIOptionsParser.parse(arguments: ["--mode", value, "hi"])
+            guard case .run(let options) = result else {
+                XCTFail("应返回 run：\(value)")
+                return
+            }
+            XCTAssertEqual(options.mode, expected)
+        }
+    }
+
+    func testInvalidModeErrorListsFiveValues() {
+        let result = CLIOptionsParser.parse(arguments: ["--mode", "nope"])
+        guard case .usageError(let message) = result else {
+            XCTFail("无效 mode 应报错")
+            return
+        }
+        XCTAssertEqual(message, "--mode 仅支持 literal|rewrite|rewriteZh|both|all")
+    }
 }

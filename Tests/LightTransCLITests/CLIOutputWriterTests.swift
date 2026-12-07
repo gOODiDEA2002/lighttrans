@@ -20,6 +20,7 @@ final class CLIOutputWriterTests: XCTestCase {
             model: "model",
             literal: nil,
             rewrite: route,
+            rewriteZh: nil,
             history: .written
         )
         XCTAssertEqual(CLIOutputWriter.textOutput(summary: summary), "-转写-\nrewrite\n")
@@ -60,6 +61,7 @@ final class CLIOutputWriterTests: XCTestCase {
             model: "",
             literal: unavailableRoute,
             rewrite: nil,
+            rewriteZh: nil,
             history: .failed
         )
         XCTAssertEqual(
@@ -92,6 +94,7 @@ final class CLIOutputWriterTests: XCTestCase {
             model: "model",
             literal: literal,
             rewrite: rewrite,
+            rewriteZh: nil,
             history: .written
         )
     }

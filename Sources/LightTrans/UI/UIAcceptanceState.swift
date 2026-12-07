@@ -26,6 +26,7 @@ enum UIAcceptanceState: String, CaseIterable {
     case historyNoMatch = "history-no-match"
     case historyNoRecords = "history-no-records"
     case historyLongDeviceModel = "history-long-device-model"
+    case historyAllModes = "history-all-modes"
 
     static func parse(arguments: [String]) -> UIAcceptanceState? {
         for (index, arg) in arguments.enumerated() {
@@ -80,6 +81,7 @@ struct UIAcceptanceSettingsSnapshot {
     let maxTokensText: String
     let literalTemplate: String
     let rewriteTemplate: String
+    let rewriteZhTemplate: String
     let testStatus: TestStatus
 }
 
@@ -95,6 +97,7 @@ enum UIAcceptancePanelScenario {
     static let baselineInput = "帮我设计一个支持实时数据流的高弹性、高响应性系统架构。"
     static let baselineLiteral = "Help me design a highly resilient and responsive system architecture for real-time data streaming."
     static let baselineRewrite = "Act as a Principal Cloud Architect. Design a resilient and responsive architecture for real-time data streaming, covering scalability, fault tolerance, observability, and disaster recovery."
+    static let baselineRewriteZh = "目标：设计一个支持实时数据流的高弹性、高响应性系统架构。\n约束：覆盖可扩展性、容错、可观测性与灾备。"
 
     static func makeViewModel(for state: UIAcceptanceState) -> PanelViewModel {
         let vm = PanelViewModel()
@@ -105,28 +108,38 @@ enum UIAcceptancePanelScenario {
             vm.inputText = baselineInput
             vm.literalResult = ""
             vm.rewriteResult = ""
+            vm.rewriteZhResult = ""
             vm.literalState = .idle
             vm.rewriteState = .idle
+            vm.rewriteZhState = .idle
         case .panelStreaming:
             vm.literalResult = baselineLiteral
             vm.rewriteResult = baselineRewrite
+            vm.rewriteZhResult = baselineRewriteZh
             vm.literalState = .translating
             vm.rewriteState = .translating
+            vm.rewriteZhState = .translating
         case .panelDone, .panelHeight70, .panelHeight100, .panelHeight240:
             vm.literalResult = baselineLiteral
             vm.rewriteResult = baselineRewrite
+            vm.rewriteZhResult = baselineRewriteZh
             vm.literalState = .done
             vm.rewriteState = .done
+            vm.rewriteZhState = .done
         case .panelPartialFail:
             vm.literalResult = baselineLiteral
             vm.rewriteResult = ""
+            vm.rewriteZhResult = baselineRewriteZh
             vm.literalState = .done
             vm.rewriteState = .failed("网络连接超时")
+            vm.rewriteZhState = .done
         case .panelStopped:
             vm.literalResult = baselineLiteral
             vm.rewriteResult = baselineRewrite
+            vm.rewriteZhResult = baselineRewriteZh
             vm.literalState = .stopped
             vm.rewriteState = .stopped
+            vm.rewriteZhState = .stopped
         default:
             break
         }
@@ -169,6 +182,11 @@ extension UIAcceptanceSettingsSnapshot {
 
         Input: {{text}}
         """
+        let validRewriteZh = """
+        分析下面的用户输入，改写成清晰、简洁、专业的中文提示词，保持原意。
+
+        输入：{{text}}
+        """
         switch state {
         case .settingsAPIIdle:
             return .init(
@@ -179,6 +197,7 @@ extension UIAcceptanceSettingsSnapshot {
                 maxTokensText: "2000",
                 literalTemplate: validLiteral,
                 rewriteTemplate: validRewrite,
+                rewriteZhTemplate: validRewriteZh,
                 testStatus: .idle
             )
         case .settingsAPITesting:
@@ -190,6 +209,7 @@ extension UIAcceptanceSettingsSnapshot {
                 maxTokensText: "2000",
                 literalTemplate: validLiteral,
                 rewriteTemplate: validRewrite,
+                rewriteZhTemplate: validRewriteZh,
                 testStatus: .testing
             )
         case .settingsAPISuccess:
@@ -201,6 +221,7 @@ extension UIAcceptanceSettingsSnapshot {
                 maxTokensText: "2000",
                 literalTemplate: validLiteral,
                 rewriteTemplate: validRewrite,
+                rewriteZhTemplate: validRewriteZh,
                 testStatus: .success(milliseconds: 185)
             )
         case .settingsAPILongError:
@@ -212,6 +233,7 @@ extension UIAcceptanceSettingsSnapshot {
                 maxTokensText: "2000",
                 literalTemplate: validLiteral,
                 rewriteTemplate: validRewrite,
+                rewriteZhTemplate: validRewriteZh,
                 testStatus: .failed("连接失败：请求超时（ETIMEDOUT），请检查网络连接、代理设置和上游服务状态后重试。")
             )
         case .settingsTemplatesValid:
@@ -223,6 +245,7 @@ extension UIAcceptanceSettingsSnapshot {
                 maxTokensText: "2000",
                 literalTemplate: validLiteral,
                 rewriteTemplate: validRewrite,
+                rewriteZhTemplate: validRewriteZh,
                 testStatus: .idle
             )
         case .settingsTemplatesInvalid:
@@ -242,6 +265,11 @@ extension UIAcceptanceSettingsSnapshot {
 
                 Input only.
                 """,
+                rewriteZhTemplate: """
+                分析并改写成简洁的提示词。
+
+                仅输入。
+                """,
                 testStatus: .idle
             )
         default:
@@ -253,6 +281,7 @@ extension UIAcceptanceSettingsSnapshot {
                 maxTokensText: "2000",
                 literalTemplate: validLiteral,
                 rewriteTemplate: validRewrite,
+                rewriteZhTemplate: validRewriteZh,
                 testStatus: .idle
             )
         }
@@ -310,10 +339,41 @@ extension UIAcceptanceHistorySnapshot {
             error: nil
         )
 
+        let allModesRecord = HistoryRecord(
+            id: "history-all-modes",
+            time: "2026-08-20T17:36:00+08:00",
+            device: "示例 MacBook Pro",
+            model: "qwen4-max",
+            status: "done",
+            input: "帮我把这段需求整理成可执行的提示词。",
+            output: nil,
+            literalOutput: "Help me organize this requirement into an executable prompt.",
+            rewriteOutput: "Goal: Rewrite the requirement into an executable prompt.\nConstraints: Keep the original language of deliverables.",
+            rewriteZhOutput: "目标：把需求整理成可执行的提示词。\n约束：交付物保持原文语言。",
+            error: nil
+        )
+
         switch state {
         case .historyNormal:
             let rows = [baseRecord, secondRecord, thirdRecord]
             return .init(records: rows, pendingDevices: 0, filter: "", selectedID: rows.first?.id)
+        case .historyAllModes:
+            // all 记录四张卡片、rewriteZh 记录两张卡片的展示样例
+            let rewriteZhOnly = HistoryRecord(
+                id: "history-rewrite-zh-only",
+                time: "2026-08-20T17:36:10+08:00",
+                device: "示例 MacBook Pro",
+                model: "qwen4-max",
+                status: "done",
+                input: "只要中文转写这段话。",
+                output: nil,
+                literalOutput: nil,
+                rewriteOutput: nil,
+                rewriteZhOutput: "目标：改写成中文提示词。",
+                error: nil
+            )
+            let rows = [allModesRecord, rewriteZhOnly]
+            return .init(records: rows, pendingDevices: 0, filter: "", selectedID: allModesRecord.id)
         case .historySearchHit:
             let rows = [baseRecord, secondRecord, thirdRecord]
             return .init(records: rows, pendingDevices: 0, filter: "streaming", selectedID: baseRecord.id)

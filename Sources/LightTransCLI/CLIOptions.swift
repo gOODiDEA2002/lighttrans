@@ -59,7 +59,7 @@ enum CLIOptionsParser {
                 if current == "--mode" {
                     if seenMode { return .usageError("--mode 不能重复") }
                     guard let parsedMode = TranslationMode(rawValue: value) else {
-                        return .usageError("--mode 仅支持 literal|rewrite|both")
+                        return .usageError("--mode 仅支持 literal|rewrite|rewriteZh|both|all")
                     }
                     mode = parsedMode
                     seenMode = true
@@ -79,7 +79,7 @@ enum CLIOptionsParser {
                 if seenMode { return .usageError("--mode 不能重复") }
                 let value = String(current.dropFirst("--mode=".count))
                 guard let parsedMode = TranslationMode(rawValue: value) else {
-                    return .usageError("--mode 仅支持 literal|rewrite|both")
+                    return .usageError("--mode 仅支持 literal|rewrite|rewriteZh|both|all")
                 }
                 mode = parsedMode
                 seenMode = true

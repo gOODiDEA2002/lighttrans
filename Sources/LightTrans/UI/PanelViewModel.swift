@@ -16,8 +16,10 @@ final class PanelViewModel: ObservableObject {
     @Published var inputText: String = ""
     @Published var literalResult: String = ""
     @Published var rewriteResult: String = ""
+    @Published var rewriteZhResult: String = ""
     @Published var literalState: PartState = .idle
     @Published var rewriteState: PartState = .idle
+    @Published var rewriteZhState: PartState = .idle
     @Published var selectionNotice: String?
 
     static let selectionAutoTranslateCharacterLimit = 5_000
@@ -43,7 +45,7 @@ final class PanelViewModel: ObservableObject {
 
     // 任一段处于翻译中即视为翻译中（供按钮在"翻译/停止"间切换）
     var isTranslating: Bool {
-        literalState == .translating || rewriteState == .translating
+        literalState == .translating || rewriteState == .translating || rewriteZhState == .translating
     }
 
     func startTranslate() {
@@ -58,7 +60,8 @@ final class PanelViewModel: ObservableObject {
 
         currentTask = Task {
             await self.runWorkflow(
-                TranslationRequest(text: requestText, mode: .both),
+                // 面板每次固定请求三路（设计 10.1）
+                TranslationRequest(text: requestText, mode: .all),
                 { [weak self] event in
                     await self?.applyEventFromWorkflow(event, generation: gen)
                 }
@@ -79,8 +82,10 @@ final class PanelViewModel: ObservableObject {
 
             self.literalResult = ""
             self.rewriteResult = ""
+            self.rewriteZhResult = ""
             self.literalState = .idle
             self.rewriteState = .idle
+            self.rewriteZhState = .idle
             self.inputText = text
 
             if text.count <= Self.selectionAutoTranslateCharacterLimit {
@@ -98,14 +103,18 @@ final class PanelViewModel: ObservableObject {
         case .started:
             literalResult = ""
             rewriteResult = ""
+            rewriteZhResult = ""
             literalState = .translating
             rewriteState = .translating
+            rewriteZhState = .translating
         case .chunk(let route, let text):
             switch route {
             case .literal:
                 literalResult += text
             case .rewrite:
                 rewriteResult += text
+            case .rewriteZh:
+                rewriteZhResult += text
             }
         case .routeFinished(let routeSummary):
             let nextState: PartState
@@ -122,6 +131,8 @@ final class PanelViewModel: ObservableObject {
                 literalState = nextState
             case .rewrite:
                 rewriteState = nextState
+            case .rewriteZh:
+                rewriteZhState = nextState
             }
         case .finished:
             currentTask = nil

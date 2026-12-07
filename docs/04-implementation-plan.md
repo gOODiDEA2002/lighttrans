@@ -1,9 +1,9 @@
 # 实施计划（编码任务清单）
 
 项目名：LightTrans（应用显示名：轻译）
-文档版本：v1.5（2026-08-28）
+文档版本：v1.6（2026-12-07）
 执行者：项目开发流程
-依据：03-detailed-design.md 与 10-command-line-interface-detailed-design.md。本清单只安排「做什么、什么顺序、怎么验收」，实现细节一律以详细设计为准。任务共 21 项（T1 至 T21）。
+依据：03-detailed-design.md、10-command-line-interface-detailed-design.md 与 11-chinese-rewrite-detailed-design.md。本清单只安排「做什么、什么顺序、怎么验收」，实现细节一律以详细设计为准。任务共 22 项（T1 至 T22）。
 
 ## 0. 编码纪律（执行前必读）
 
@@ -291,6 +291,53 @@
 - 发布结果（2026-08-28）：`v0.2.0` Tag 指向发布提交 `45398b1`；[Release Preview](https://github.com/gOODiDEA2002/lighttrans/actions/runs/33154179849) 和两个 [CI](https://github.com/gOODiDEA2002/lighttrans/actions/runs/33154179836) [工作流](https://github.com/gOODiDEA2002/lighttrans/actions/runs/33154179782) 均通过。[GitHub Pre-release](https://github.com/gOODiDEA2002/lighttrans/releases/tag/v0.2.0) 已上传 App 与 CLI 共用的 `arm64` ZIP 和 `SHA256SUMS`；线上 ZIP 为 3,002,189 字节，SHA-256 为 `47fe76f96d4577f51488646d8390b3750ef0ddf7d4501a147d98cab6f5b65bed`。本机 `/Applications/LightTrans.app` 已从 `0.1.1` 更新至 `0.2.0`，`~/.local/bin/lt` 已安装并指向应用包内 CLI；安装后使用实际模型完成一次直译请求，对应 iCloud 历史记录正确。未修改 Shell 配置。
 - 补丁发布结果（2026-08-28）：安装后发现通过 PATH 执行 `lt --version` 时错误显示 `development`；根因是版本解析依赖相对形式的 `CommandLine.arguments[0]`。提交 `f663308` 改用 `_NSGetExecutablePath` 解析真实可执行路径，并增加 PATH 符号链接进程测试；61/61 测试通过。`v0.2.1` Tag 指向发布提交 `137b8e1`；[Release Preview](https://github.com/gOODiDEA2002/lighttrans/actions/runs/33154806538) 和两个 [CI](https://github.com/gOODiDEA2002/lighttrans/actions/runs/33154806818) [工作流](https://github.com/gOODiDEA2002/lighttrans/actions/runs/33154806523) 均通过。[GitHub Pre-release](https://github.com/gOODiDEA2002/lighttrans/releases/tag/v0.2.1) 的线上 ZIP 为 3,002,467 字节，SHA-256 为 `7fc98a1ec3aab74cf09be5af7e28b5c5fd2745f0a87626bbe6e9fe6c890d8b1c`。本机 App 与 CLI 已更新至 `0.2.1`；普通 PATH 命令连续 20 次均返回 `0.2.1`，安装后实际直译请求及对应 iCloud 历史记录通过。`v0.2.1` 替代 `v0.2.0` 作为当前推荐预览版。
 - Air 验收结果（2026-08-28）：Apple Silicon Air 从 `0.1.0` 更新至 `0.2.1`，线上 ZIP 的 SHA-256、严格签名、`arm64` 架构、App/CLI 版本和登录 Shell 命令路径均通过。SSH 安全会话首次读取钥匙串时按预期返回 `errSecInteractionNotAllowed (-25308)` 并写入一条失败历史；在 Air 图形会话确认一次钥匙串授权后，CLI 使用 Air 原有模型 `hy3` 完成真实直译，退出码为 0。当前 Mac 的受控历史可在 Air 读取，Air 的成功记录也已同步回当前 Mac，第二台 Mac 的双向 iCloud 历史合并通过。测试未复制或输出 API Key。
+
+### T22 中文转写
+
+- 前置条件：
+  - `docs/11-chinese-rewrite-detailed-design.md` 已于 2026-12-07 确认，第 17 节 7 项全部接受；
+  - 本任务只实现 FR-17，不顺带实施 FR-13 至 FR-15；
+  - 不提交、不打 Tag、不推送、不发布，用户确认验收后再单独提交。
+- 阶段 1：固定现状。
+  - 补旧版本解码行为测试（ZH-A1）和默认 `both` 的 CLI 输出快照；
+  - 运行全部现有测试，确认改动前基线。
+- 阶段 2：Core。
+  - 路由 `rewriteZh`、模式 `rewriteZh` 与 `all`、摘要与配置快照的第三路字段；
+  - 配置键 `rewriteZhPromptTemplate` 与三套默认模板；
+  - 工作流按路由选择模板，失败消息按固定顺序合并；
+  - 历史字段 `rewriteZhOutput`、`mode` 容错解码、有效模式推断；
+  - 完成后 App 仍以 `both` 运行，全部现有测试通过。
+- 阶段 3：CLI。
+  - 模式取值、文本标记 `-中文转写-`、JSON 键 `rewriteZh`、NDJSON 取值、帮助与用法错误。
+- 阶段 4：面板。
+  - 视图模型第三路状态、三张卡片、高度计算、底部定位约束、`⌘⇧3`。
+- 阶段 5：设置窗口与历史窗口。
+- 阶段 6：冻结状态截图与基线文档更新。
+- 阶段 7：真实接口验收、跨版本历史核对、文档回写。
+- 假设验证：ZH-A1 在阶段 1 验证；ZH-A2、ZH-A3、ZH-A4 在阶段 7 验证；ZH-A1 不成立时停止实施并重新设计历史格式。
+- 验收标准：
+  - 五种模式只发起所选路由，`all` 三路并行，CLI 默认仍为 `both`；
+  - 注入相同的模型输出时，默认模式文本格式的标准输出与 v0.2.1 逐字节一致，JSON 与 NDJSON 解析后的键集合和取值一致；
+  - 五种模式的历史编码符合设计 8.1，`all` 与 `rewriteZh` 记录不写 `mode`，`mode` 取未知值的记录可解码；
+  - legacy、literal、rewrite、rewriteZh、both、all 六种记录显示正确；
+  - 面板三张卡片并行出字、各自可复制，一路失败不影响另外两路，停止写一条 `stopped` 历史；
+  - 面板在可见高度 1,030 pt、850 pt、700 pt 下底部不越界；
+  - 全部单元测试、警告即错误构建、Debug/Release 构建通过；
+  - 设计 11.4 的真机验收项逐条记录结果，未执行的项明确标记为待验；
+  - 工作区只包含 T22 与已确认文档范围内的变更。
+- 实施结果（2026-12-07）：阶段 1 至 7 完成，用户已确认验收。阶段 7 的 CLI 部分由实施方实测，面板与跨设备部分由用户人工核对通过。
+  - 环境：macOS 27.2，Swift 6.4，SwiftPM 默认构建系统为 `swiftbuild`；
+  - ZH-A1 成立：改动前的代码上「未知键被忽略」「未知 `mode` 取值使整行失败」两条测试通过；
+  - `swift test` 共 96 项通过、0 失败（改动前 61 项）；Debug 与 Release 的 `swift build` 完成；
+  - 警告即错误构建（`swift build -Xswiftc -warnings-as-errors`）未通过：工作区与 `648263b` 各做一次完整重建，警告列表相同，都只有 `PanelViewModel.swift` 的 `ImplicitStrongCapture` 一项。v0.2.0 验收时该构建通过，推断这项诊断来自其后升级的工具链；
+  - 默认模板与 `docs/11-chinese-rewrite-detailed-design.md` 9.2、9.3 逐字节一致；
+  - 20 个冻结状态截图已按面板 560 × 760 pt、设置 520 × 560 pt 重新采集，位于 `build/ui-acceptance/`；`docs/assets/v5/` 中面板与设置的 7 张旧布局基准图是否替换尚未决定；
+  - `Scripts/build-app.sh` 原先在当前工具链下失败：`swiftbuild` 生成的资源包为 `Contents/Resources/` 嵌套结构，脚本校验的是平铺结构；`648263b` 在同一环境下生成的资源包结构相同。经用户确认，脚本的三处 `swift build` 固定使用 `--build-system native`，修改后脚本完整通过（组装、严格签名、`arm64`、CLI 依赖与版本校验）。该参数已标记为弃用，`build-app.sh` 与 `package-release.sh` 适配嵌套结构留作后续任务；
+  - 阶段 7 已执行：新包经 `Scripts/install-app.sh` 安装到 `/Applications` 并启动；`lt --mode rewriteZh` 与 `lt --mode all` 真实请求各一次成功，历史记录不含 `mode`，输出字段与模式相符；`lt --mode all` 收到 `SIGINT` 后返回 `130`，写一条 `stopped` 历史，三路输出字段齐全；
+  - 设计 11.4 第 4 项：5 类输入各 3 次全部完成。代码块 12/12、路径行 24/24、输出语言 15/15、小节名 15/15；转写写明交付物语言 14/15，未达到全部通过。对照实验未显示候选改法有效，模板未改，详见中文转写详细设计 9.1 与第 13 节；
+  - 阶段 7 人工核对项：面板三张卡片并行出字、逐张复制与 `⌘⇧3`、面板停止、面板连续 10 次翻译（ZH-A2）、历史窗口三路记录、13 寸 MacBook Air 显示（ZH-A3）、v0.2.1 设备查看新记录。用户于 2026-12-07 确认核对通过；
+  - 可见高度低于 608 pt 时面板顶边会越出可见区域，底边约束仍成立；面板随屏幕切换重算尺寸的运行路径只有纯函数测试，真机行为归入阶段 7；
+  - 有效模式推断只覆盖设计 8.2 列出的组合，「直译 + 中文转写」等未列组合按 `legacy` 处理。工作流对每条所选路由都写入输出字段，失败或停止且无文本时写空字符串，`all` 与 `rewriteZh` 在失败、停止、配置不可用三种情况下读回的有效模式不变（测试 `testPersistedEffectiveModeSurvivesFailureAndStopWithoutText`、`testConfigurationFailureInAllModeKeepsEffectiveMode`）。
 
 ## 2. 总验收记录（T10 时填写）
 

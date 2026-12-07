@@ -69,7 +69,7 @@ enum CLIOutputWriter {
     }
 
     static func writeFailuresToStderr(summary: TranslationSummary) {
-        [summary.literal, summary.rewrite].forEach { route in
+        [summary.literal, summary.rewrite, summary.rewriteZh].forEach { route in
             guard let route, let failure = route.failure else { return }
             writeStderr("路由失败（\(route.route.rawValue)）：\(failure.message)\n")
         }
@@ -89,7 +89,7 @@ enum CLIOutputWriter {
         if outputError {
             return .internalError
         }
-        if [summary.literal?.failure?.code, summary.rewrite?.failure?.code].contains(.configurationUnavailable) {
+        if [summary.literal?.failure?.code, summary.rewrite?.failure?.code, summary.rewriteZh?.failure?.code].contains(.configurationUnavailable) {
             return .configurationUnavailable
         }
         if summary.status == .failed {
@@ -101,7 +101,7 @@ enum CLIOutputWriter {
     private static var helpText: String {
         """
         用法：
-          lt [--mode literal|rewrite|both] [--format text|json|ndjson] [--] [TEXT...]
+          lt [--mode literal|rewrite|rewriteZh|both|all] [--format text|json|ndjson] [--] [TEXT...]
           lt --help
           lt --version
         """
@@ -119,6 +119,9 @@ enum CLIOutputWriter {
         }
         if let rewrite = summary.rewrite {
             blocks.append(("-转写-", rewrite.text))
+        }
+        if let rewriteZh = summary.rewriteZh {
+            blocks.append(("-中文转写-", rewriteZh.text))
         }
         for block in blocks {
             if !output.isEmpty, !output.hasSuffix("\n") {
@@ -143,6 +146,9 @@ enum CLIOutputWriter {
         }
         if let rewrite = summary.rewrite {
             object["rewrite"] = routeObject(rewrite)
+        }
+        if let rewriteZh = summary.rewriteZh {
+            object["rewriteZh"] = routeObject(rewriteZh)
         }
         guard let line = jsonLine(object) else { return false }
         return writeStdout(line)

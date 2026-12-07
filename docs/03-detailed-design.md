@@ -1,8 +1,8 @@
 # 详细设计文档
 
 项目名：LightTrans（应用显示名：轻译）
-文档版本：v2.0（2026-08-28）
-关联文档：02-system-design.md（系统设计）、04-implementation-plan.md（实施计划）、07-selection-translation-feature-design.md（选中文字翻译功能设计）、10-command-line-interface-detailed-design.md（CLI 详细设计）
+文档版本：v2.1（2026-12-07）
+关联文档：02-system-design.md（系统设计）、04-implementation-plan.md（实施计划）、07-selection-translation-feature-design.md（选中文字翻译功能设计）、10-command-line-interface-detailed-design.md（CLI 详细设计）、11-chinese-rewrite-detailed-design.md（中文转写详细设计）
 
 本文档是编码的直接依据。编码时如遇本文档未覆盖的决策点，停下补充设计并经确认后再继续，不得在代码中即兴决定。
 
@@ -85,6 +85,8 @@ lighttrans/
 | 开机自启 | 不落库，实时读 SMAppService.mainApp.status | 系统 | Bool | 关 |
 
 ### 2.1 默认提示词模板
+
+v2.1 起，直译、转写和中文转写三套默认模板以 `docs/11-chinese-rewrite-detailed-design.md` 第 9.2、9.3 节为准；下面是 v2.0 及之前的直译默认模板，保留作记录。默认模板变化只影响未自定义过模板的设备。
 
 ```
 你是专业翻译。请翻译下面这段文字：如果原文以中文为主，翻译成英文；否则翻译成简体中文。只输出译文本身，不要任何解释或多余内容。
@@ -910,3 +912,16 @@ lt [--mode literal|rewrite|both] [--format text|json|ndjson] [--] [TEXT...]
 ### 15.7 编码门禁
 
 先验证系统设计 A-12 至 A-17。任一关键假设不成立时停止后续实施并更新 `docs/10-command-line-interface-detailed-design.md`，不得通过关闭 CLI 历史、命令参数传 API Key 或发布独立 CLI 规避。
+
+## 16. 增量 v2.1：中文转写
+
+本节实现 FR-17。类型、配置键、工作流、CLI 输出、历史格式、默认模板、界面尺寸和验收规格以 `docs/11-chinese-rewrite-detailed-design.md` 为准；本节只列出它对既有章节的覆盖关系。
+
+- 第 2.1、11.1.1、11.1.2 节的默认模板由该文档第 9 节替代，并新增配置键 `rewriteZhPromptTemplate`。
+- 第 13.1、13.4 节的面板 `560 × 600 pt` 和双结果卡，改为目标高度 760 pt、按可见区域收缩、三张结果卡。
+- 第 13.2 节的设置窗口 `520 × 450 pt` 和两张模板卡片，改为 `520 × 560 pt` 和三张模板卡片。
+- 第 13.3 节的历史详情卡片改为按有效模式渲染 1 至 4 张，详情区可纵向滚动。
+- 第 15.2 节的「两套模板」改为三套，「UI 固定传入 `both`」改为固定传入 `all`。
+- 第 15.4 节的命令格式增加 `rewriteZh`、`all` 两个模式取值，默认模式不变。
+
+编码门禁：先验证系统设计 ZH-A1；不成立时停止实施并重新设计历史格式。

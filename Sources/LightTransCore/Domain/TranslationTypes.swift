@@ -3,21 +3,29 @@ import Foundation
 public enum TranslationRoute: String, Codable, Sendable, Equatable {
     case literal
     case rewrite
+    case rewriteZh
 }
 
 public enum TranslationMode: String, Codable, Sendable, Equatable {
     case literal
     case rewrite
+    case rewriteZh
     case both
+    case all
 
+    // 路由顺序固定为直译、转写、中文转写（约束 ZH-L1）
     public var routes: [TranslationRoute] {
         switch self {
         case .literal:
             return [.literal]
         case .rewrite:
             return [.rewrite]
+        case .rewriteZh:
+            return [.rewriteZh]
         case .both:
             return [.literal, .rewrite]
+        case .all:
+            return [.literal, .rewrite, .rewriteZh]
         }
     }
 }
@@ -81,6 +89,7 @@ public struct TranslationSummary: Sendable, Equatable {
     public let model: String
     public let literal: TranslationRouteSummary?
     public let rewrite: TranslationRouteSummary?
+    public let rewriteZh: TranslationRouteSummary?
     public let history: HistoryWriteOutcome
 
     public init(
@@ -89,6 +98,7 @@ public struct TranslationSummary: Sendable, Equatable {
         model: String,
         literal: TranslationRouteSummary?,
         rewrite: TranslationRouteSummary?,
+        rewriteZh: TranslationRouteSummary?,
         history: HistoryWriteOutcome
     ) {
         self.mode = mode
@@ -96,6 +106,7 @@ public struct TranslationSummary: Sendable, Equatable {
         self.model = model
         self.literal = literal
         self.rewrite = rewrite
+        self.rewriteZh = rewriteZh
         self.history = history
     }
 }

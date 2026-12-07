@@ -32,6 +32,44 @@ final class PanelExternalInputTests: XCTestCase {
     }
 
     @MainActor
+    func testStartTranslateRequestsAllModeAndMapsThreeRoutes() async {
+        let modeBox = ModeBox()
+        let viewModel = PanelViewModel { request, emit in
+            await modeBox.set(request.mode)
+            await emit(.started(mode: request.mode, model: "m"))
+            let literal = TranslationRouteSummary(route: .literal, status: .done, text: "直译", failure: nil)
+            let rewrite = TranslationRouteSummary(route: .rewrite, status: .done, text: "转写", failure: nil)
+            let rewriteZh = TranslationRouteSummary(route: .rewriteZh, status: .done, text: "中文转写", failure: nil)
+            await emit(.chunk(route: .literal, text: literal.text))
+            await emit(.chunk(route: .rewrite, text: rewrite.text))
+            await emit(.chunk(route: .rewriteZh, text: rewriteZh.text))
+            await emit(.routeFinished(literal))
+            await emit(.routeFinished(rewrite))
+            await emit(.routeFinished(rewriteZh))
+            let summary = TranslationSummary(
+                mode: request.mode, status: .done, model: "m",
+                literal: literal, rewrite: rewrite, rewriteZh: rewriteZh, history: .written
+            )
+            await emit(.finished(summary))
+            return summary
+        }
+        viewModel.inputText = "hello"
+        viewModel.startTranslate()
+
+        let done = await waitUntil(timeout: 1.0) {
+            viewModel.literalState == .done
+                && viewModel.rewriteState == .done
+                && viewModel.rewriteZhState == .done
+        }
+        XCTAssertTrue(done)
+        XCTAssertEqual(viewModel.literalResult, "直译")
+        XCTAssertEqual(viewModel.rewriteResult, "转写")
+        XCTAssertEqual(viewModel.rewriteZhResult, "中文转写")
+        let mode = await modeBox.value()
+        XCTAssertEqual(mode, .all)
+    }
+
+    @MainActor
     func testWorkflowEventsDriveResultAndState() async {
         let tracker = WorkflowTracker()
         let viewModel = makeViewModel(tracker: tracker)
@@ -116,6 +154,7 @@ final class PanelExternalInputTests: XCTestCase {
                 model: "test-model",
                 literal: literal,
                 rewrite: rewrite,
+                rewriteZh: nil,
                 history: .written
             )
             await emit(.finished(summary))
@@ -172,6 +211,7 @@ final class PanelExternalInputTests: XCTestCase {
                     model: "test-model",
                     literal: literal,
                     rewrite: rewrite,
+                    rewriteZh: nil,
                     history: .written
                 )
                 await emit(.finished(summary))
@@ -191,6 +231,7 @@ final class PanelExternalInputTests: XCTestCase {
                 model: "test-model",
                 literal: literal,
                 rewrite: rewrite,
+                rewriteZh: nil,
                 history: .written
             )
             await emit(.finished(summary))
@@ -212,6 +253,12 @@ final class PanelExternalInputTests: XCTestCase {
         }
         return await condition()
     }
+}
+
+actor ModeBox {
+    private var mode: TranslationMode?
+    func set(_ value: TranslationMode) { mode = value }
+    func value() -> TranslationMode? { mode }
 }
 
 actor WorkflowTracker {

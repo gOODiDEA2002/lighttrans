@@ -42,7 +42,17 @@ enum V5 {
 
     enum Panel {
         static let width: CGFloat = 560
-        static let height: CGFloat = 600
+        // 目标高度 760 pt，三张结果卡片同时显示（设计 11 第 10.1 节）；
+        // 实际高度取 min(760, 可见区域高度 − 16)，下限 600 pt
+        static let targetHeight: CGFloat = 760
+        static let minHeight: CGFloat = 600
+        // 顶部按可见区域高度的 22% 下移；底部至少距可见区域底边 8 pt
+        static let visibleHeightInset: CGFloat = 16
+        static let topOffsetRatio: CGFloat = 0.22
+        static let bottomMargin: CGFloat = 8
+        static let resultCardCount: Int = 3
+        // 兼容旧引用：目标高度
+        static let height: CGFloat = 760
         static let inputDefault: CGFloat = 100
         static let inputMin: CGFloat = 70
         static let inputMax: CGFloat = 240
@@ -59,7 +69,8 @@ enum V5 {
 
     enum Settings {
         static let width: CGFloat = 520
-        static let height: CGFloat = 450
+        // 加高到 560 pt 以容纳三张提示词模板卡片（设计 11 第 10.2 节）
+        static let height: CGFloat = 560
         static let sidebarContentWidth: CGFloat = 139
         static let dividerWidth: CGFloat = 1
         static let templateTitleBarHeight: CGFloat = 34
