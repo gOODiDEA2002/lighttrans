@@ -338,6 +338,7 @@
   - 阶段 7 人工核对项：面板三张卡片并行出字、逐张复制与 `⌘⇧3`、面板停止、面板连续 10 次翻译（ZH-A2）、历史窗口三路记录、13 寸 MacBook Air 显示（ZH-A3）、v0.2.1 设备查看新记录。用户于 2026-12-07 确认核对通过；
   - 可见高度低于 608 pt 时面板顶边会越出可见区域，底边约束仍成立；面板随屏幕切换重算尺寸的运行路径只有纯函数测试，真机行为归入阶段 7；
   - 有效模式推断只覆盖设计 8.2 列出的组合，「直译 + 中文转写」等未列组合按 `legacy` 处理。工作流对每条所选路由都写入输出字段，失败或停止且无文本时写空字符串，`all` 与 `rewriteZh` 在失败、停止、配置不可用三种情况下读回的有效模式不变（测试 `testPersistedEffectiveModeSurvivesFailureAndStopWithoutText`、`testConfigurationFailureInAllModeKeepsEffectiveMode`）。
+- 发布结果（2026-12-07）：`v0.3.0` Tag 指向发布提交 `7996810`。`master` 上的 [CI](https://github.com/gOODiDEA2002/lighttrans/actions/runs/47824381571) 在 `macos-15`、Swift 6.1.2 下通过测试、Debug 构建、应用组装、签名校验和 UI 验收代码隔离检查。Tag 触发的 [Release Preview](https://github.com/gOODiDEA2002/lighttrans/actions/runs/47824771812) 与 [CI](https://github.com/gOODiDEA2002/lighttrans/actions/runs/47824771942) 首次因 GitHub macOS arm64 运行器容量不足排队 15 分钟后被平台取消，未执行任何步骤；各重新运行一次后通过。[GitHub Release](https://github.com/gOODiDEA2002/lighttrans/releases/tag/v0.3.0) 为预发布，包含 `LightTrans-v0.3.0-macos-arm64.zip` 与 `SHA256SUMS`。`v0.3.0` 是轻量 Tag，此前的版本 Tag 为附注 Tag。发布前本机用 `package-release.sh` 完成一次完整打包与 ZIP 往返校验。本机一次完整测试运行在既有进程测试 `testLockTimeoutFailsWithoutUnlockedFallback` 的清理阶段挂起，随后连续三次运行通过，CI 上未出现。
 
 ## 2. 总验收记录（T10 时填写）
 
